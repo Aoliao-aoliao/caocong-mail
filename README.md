@@ -10,7 +10,7 @@
 
 ```text
 .
-├── backend/              # Go 后端、API、SMTP/IMAP/POP3、数据库迁移（至 063）
+├── backend/              # Go 后端、API、SMTP/IMAP/POP3、数据库迁移（至 066）
 ├── frontend/             # Vue 3 + Vite Webmail 前端（挂在 /app 下）
 ├── website/              # 营销站 SPA（Vue 3 + Vite + Tailwind，站点根路径）
 ├── deploy/               # Nginx + Rspamd 配置
@@ -45,7 +45,7 @@ sudo bash caocongmail-install.sh
 rm -f caocongmail-install.sh
 ```
 
-自定义安装目录时，在最后一条执行命令前设置 `INSTALL_DIR=/opt/nodemail`。服务器需要预先从可信软件源安装 Docker Engine、Compose 插件和 Git。
+自定义安装目录时，在最后一条执行命令前设置 `INSTALL_DIR=/srv/caocongmail`（默认 `/opt/caocongmail`）。服务器需要预先从可信软件源安装 Docker Engine、Compose 插件和 Git。
 
 安装后修改配置：
 
@@ -213,7 +213,7 @@ BEpusdt   https://your-domain.com/api/v1/payment/bepusdt/notify
 | 3 | L3（专业档） | 本站系统配额档位 3 |
 | 4 | L4（旗舰档） | 本站系统配额档位 4 |
 
-账号注册来源与外部等级分别展示：普通注册用户始终标记为“普通账号”；它后续绑定 NodeLoc 时，会额外显示 NodeLoc 返回的真实 TL0-TL4 等级。NodeLoc 直接登录用户标记为“NodeLoc 账号”。真实外部等级保存在 `oauth_account_bindings.external_level_code`，没有同步到该字段时界面只显示“等级待同步”，不会用 `users.level` 猜测。
+账号注册来源与外部等级分别展示：普通注册用户始终标记为“普通账号”；它后续绑定 NodeLoc 时，会额外显示 NodeLoc 返回的真实 TL0-TL8 等级。NodeLoc 直接登录用户标记为“NodeLoc 账号”。真实外部等级保存在 `oauth_account_bindings.external_level_code`，没有同步到该字段时界面只显示“等级待同步”，不会用 `users.level` 猜测。
 
 ### OAuth 登录的等级策略
 
@@ -317,7 +317,7 @@ DKIM 密钥按域名生成（迁移 011），选择器默认为 `nodemail`。系
 
 ## 数据库迁移
 
-迁移文件位于 `backend/db/migrations/`，按编号顺序执行（001-063）。后端启动时自动运行未执行的迁移。
+迁移文件位于 `backend/db/migrations/`，按编号顺序执行（001-066）。后端启动时自动运行未执行的迁移。
 
 主要迁移里程碑：
 
@@ -346,6 +346,9 @@ DKIM 密钥按域名生成（迁移 011），选择器默认为 `nodemail`。系
 | 060-061 | 共享邮箱只读权限与默认签名唯一性 |
 | 062 | OAuth 身份规范化与冲突阻断 |
 | 063 | 已验证找回邮箱规范化与唯一性保障 |
+| 064 | 被拦截邮件改为可恢复的隔离区 |
+| 065 | 企业邮局按组织套餐计算每日发信量 |
+| 066 | NodeLoc 信任等级从 5 级改为 9 级（TL0-TL8） |
 
 ## 安全建议
 
