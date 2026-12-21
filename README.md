@@ -369,3 +369,10 @@ DKIM 密钥按域名生成（迁移 011），选择器默认为 `nodemail`。系
 - ✅ 可以：免费使用、修改，搭建自己的服务（包括收费服务），免费转发。
 - ❌ 不可以：出售源码或任何副本（包括付费下载、付费获取源码），把项目说成是自己开发的。
 - 📌 必须：转发时免费提供，并保留 `LICENSE` 文件和里面的作者署名。网站界面上不用显示署名。
+
+## 作者与联系方式
+
+- 作者：[Aoliao-aoliao](https://github.com/Aoliao-aoliao)
+- 个人主页：<https://my.jhyt1.com>
+- Telegram 群：<https://t.me/caocongs>
+- 草丛社区：[NodeLoc](https://www.nodeloc.com/n/topic)
