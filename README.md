@@ -8,13 +8,13 @@
 
 ## 界面预览
 
-![首页](assets/screenshots/home.jpg)
+![首页](images/home.jpg)
 
 | 价格方案 | 企业邮局 |
 |---|---|
-| ![价格方案](assets/screenshots/pricing.jpg) | ![企业邮局](assets/screenshots/business.jpg) |
+| ![价格方案](images/pricing.jpg) | ![企业邮局](images/business.jpg) |
 
-<p align="center"><img src="assets/screenshots/login.jpg" alt="登录页" width="480"></p>
+<p align="center"><img src="images/login.jpg" alt="登录页" width="480"></p>
 
 ## 项目结构
 
