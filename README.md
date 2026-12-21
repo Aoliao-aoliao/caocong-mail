@@ -6,6 +6,16 @@
 
 自托管邮箱系统，包含 Web 邮箱、后台管理、第三方登录（NodeLoc / Google / GitHub）、SMTP/IMAP/POP3 客户端协议、多域名管理、三档套餐与在线支付、企业邮局与品牌定制。
 
+## 界面预览
+
+![首页](assets/screenshots/home.jpg)
+
+| 价格方案 | 企业邮局 |
+|---|---|
+| ![价格方案](assets/screenshots/pricing.jpg) | ![企业邮局](assets/screenshots/business.jpg) |
+
+<p align="center"><img src="assets/screenshots/login.jpg" alt="登录页" width="480"></p>
+
 ## 项目结构
 
 ```text
