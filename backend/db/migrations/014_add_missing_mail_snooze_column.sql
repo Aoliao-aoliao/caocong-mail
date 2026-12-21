@@ -1,0 +1,2 @@
+ALTER TABLE mails
+    ADD COLUMN IF NOT EXISTS snoozed_until TIMESTAMPTZ;

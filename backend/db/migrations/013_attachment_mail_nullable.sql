@@ -1,0 +1,2 @@
+ALTER TABLE attachments
+ALTER COLUMN mail_id DROP NOT NULL;

@@ -1,0 +1,552 @@
+/*
+ * Typography mirrors proton.me. Their `ProtonSans` is Inter, which is OFL and
+ * self-hosted here verbatim. Their display face `ProtonSerif` is ABC Arizona
+ * Flare (Dinamo, commercial) — despite the name it is a flared humanist sans,
+ * not a serif. Alegreya Sans is the closest OFL face in that genre and stands
+ * in for it.
+ *
+ * The *Fallback families copy proton.me's trick of metric-overriding a local
+ * system font so the swap from fallback to webfont does not reflow the page.
+ */
+
+/* ------------------------------------------------------------ Inter (sans) */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-var.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-ext-var.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-var-italic.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'InterFallback';
+  font-style: normal;
+  font-weight: 100 900;
+  src: local('Arial');
+  size-adjust: 104%;
+}
+
+/* ------------------------------------------------ Alegreya Sans (display) */
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-latin-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-latin-ext-400.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-latin-ext-500.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-latin-ext-700.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'AlegreyaSansFallback';
+  font-style: normal;
+  font-weight: 100 900;
+  src: local('Segoe UI'), local('Helvetica Neue'), local('Arial');
+  size-adjust: 92%;
+  ascent-override: 105%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+
+    /*
+     * One tile of monochrome noise, laid into the section backgrounds below.
+     * Flat vector surfaces read as sterile at this scale and a wide gradient
+     * bands visibly; a few percent of grain fixes both. It rides along in the
+     * section's own paint, which a fixed full-page overlay does not: that
+     * version forced a full recomposite on every scroll frame.
+     */
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-white text-ink-900 font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4 {
+    @apply tracking-tight text-balance;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white rounded-sm;
+  }
+
+  .on-dark :focus-visible {
+    @apply ring-brand-300 ring-offset-ink-950;
+  }
+
+  ::selection {
+    @apply bg-brand-200 text-ink-900;
+  }
+}
+
+@layer components {
+  /* ---------------------------------------------------------------- layout */
+
+  /* Gutters follow proton.me's .container: 1rem, 2rem from 48em, 4rem from 80em. */
+  .shell {
+    @apply mx-auto w-full max-w-content px-5 md:px-8 xl:px-16;
+  }
+
+  .section {
+    @apply py-20 sm:py-24 lg:py-32;
+  }
+
+  .section-tight {
+    @apply py-14 sm:py-16 lg:py-20;
+  }
+
+  /* -------------------------------------------------------------- headings */
+
+  /*
+   * Alegreya Sans runs a shade lighter than Arizona Flare, so 500 matches the
+   * colour of proton.me's headlines where they use 400.
+   */
+  .display {
+    @apply font-display font-medium;
+    letter-spacing: -0.03em;
+  }
+
+  html:lang(zh-CN) .display {
+    @apply font-sans font-bold;
+    letter-spacing: -0.03em;
+  }
+
+  .h1 {
+    @apply display text-[2.75rem] leading-[1.06] sm:text-[3.5rem] lg:text-[4rem];
+  }
+
+  .h2 {
+    @apply display text-[2rem] leading-[1.1] sm:text-[2.5rem] lg:text-[3rem];
+  }
+
+  .h3 {
+    @apply text-lg font-semibold sm:text-xl;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.15em] text-brand-500;
+  }
+
+  .eyebrow-dark {
+    @apply text-xs font-semibold uppercase tracking-[0.15em] text-brand-300;
+  }
+
+  .lede {
+    @apply text-lg leading-[1.65] text-ink-700 sm:text-xl;
+  }
+
+  .lede-dark {
+    @apply text-lg leading-[1.65] text-brand-200 sm:text-xl;
+  }
+
+  /* --------------------------------------------------------------- buttons */
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3
+           text-[0.9375rem] font-semibold leading-none transition-all duration-200
+           disabled:pointer-events-none disabled:opacity-60;
+  }
+
+  .btn-lg {
+    @apply px-8 py-4 text-base;
+  }
+
+  .btn-primary {
+    @apply btn bg-brand-500 text-white shadow-cta hover:bg-brand-600
+           hover:shadow-lift active:translate-y-px;
+  }
+
+  /* proton.me draws the secondary pill as a 2px inset purple ring that floods
+     on hover, not as a grey outline. */
+  .btn-secondary {
+    @apply btn bg-transparent text-brand-500 shadow-[inset_0_0_0_2px_currentColor]
+           hover:bg-brand-700 hover:text-white hover:shadow-transparent
+           active:translate-y-px;
+  }
+
+  .btn-ghost-dark {
+    @apply btn border border-white/30 bg-transparent text-white
+           hover:border-white hover:bg-white/10 active:translate-y-px;
+  }
+
+  .btn-invert {
+    @apply btn bg-white text-ink-900 hover:bg-brand-100 active:translate-y-px;
+  }
+
+  .link-arrow {
+    @apply inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold
+           text-brand-600 transition-colors hover:text-brand-500;
+  }
+
+  /* ----------------------------------------------------------------- cards */
+
+  .card {
+    @apply rounded-card border border-ink-200/70 bg-white p-7 shadow-card
+           transition-shadow duration-300 hover:shadow-lift;
+  }
+
+  .card-flat {
+    @apply rounded-card bg-brand-50 p-7;
+  }
+
+  /* Quiet tile for the dense feature grids: no shadow at rest, so a whole grid
+     of them stays flat, and a small lift on hover so the row is not inert. */
+  .card-tile {
+    @apply rounded-card border border-ink-200/60 bg-white p-6 transition duration-300
+           hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card;
+  }
+
+  .card-dark {
+    @apply rounded-card border border-white/10 bg-white/[0.05] p-7 backdrop-blur-sm;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-full border border-ink-200
+           bg-white px-3.5 py-1.5 text-xs font-medium text-ink-700;
+  }
+
+  .chip-dark {
+    @apply inline-flex items-center gap-2 rounded-full border border-white/20
+           bg-white/[0.07] px-3.5 py-1.5 text-xs font-medium text-brand-200;
+  }
+
+  .icon-tile {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl
+           bg-brand-500 text-white;
+  }
+
+  .icon-tile-soft {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl
+           bg-brand-100 text-brand-600;
+  }
+
+  .icon-tile-dark {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl
+           bg-white/10 text-brand-300 ring-1 ring-inset ring-white/10;
+  }
+
+  /* ----------------------------------------------------------- dark canvas */
+
+  /* proton.me's deep sections: 312deg purple gradient, never flat black. */
+  .canvas-deep {
+    background-image: var(--grain), linear-gradient(312deg, #1b1340 56%, #372580 100%);
+    background-size: 160px 160px, auto;
+    background-blend-mode: soft-light, normal;
+  }
+
+  .canvas-night {
+    background-image: var(--grain), linear-gradient(180deg, #1b1340 0%, #08031f 100%);
+    background-size: 160px 160px, auto;
+    background-blend-mode: soft-light, normal;
+  }
+
+  .canvas-tint {
+    @apply bg-brand-50;
+    background-image: var(--grain);
+    background-size: 160px 160px;
+    background-blend-mode: soft-light;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-brand-300 via-brand-200 to-white bg-clip-text text-transparent;
+  }
+
+  .prose-page {
+    @apply space-y-4 text-base leading-[1.75] text-ink-700;
+  }
+
+  .link-muted {
+    @apply text-ink-600 transition-colors hover:text-brand-600;
+  }
+
+  .link-dark {
+    @apply text-brand-200 transition-colors hover:text-white;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  /* Prices and quota figures line up column to column instead of jittering. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * Entry animation driven by the v-reveal directive. The directive only adds
+   * `.reveal` when motion is allowed, so no JS means no hidden content; the
+   * media query below is a second net for anything that slips through.
+   */
+  .reveal {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+
+  .reveal-in {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) var(--reveal-delay, 0ms),
+      transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) var(--reveal-delay, 0ms);
+  }
+
+
+  /* Soft blurred colour field, the backbone of proton.me's hero backgrounds. */
+  .blob {
+    @apply pointer-events-none absolute rounded-full;
+    filter: blur(110px);
+  }
+}
+
+/* Large blur radii + a continuous transform animation are expensive to keep
+ * repainting on mobile Safari/GPUs and were a big source of slow first paint
+ * and (combined with the sticky, blurred header) visible scroll jitter on
+ * phones. Cut both down under the mobile breakpoint. */
+@media (max-width: 767px) {
+  .blob {
+    filter: blur(48px);
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------- dark mode */
+/*
+ * The marketing site is light by default with permanently-dark bands
+ * (.canvas-deep, .canvas-night, .on-dark). In dark mode those bands stay
+ * unchanged and the rest of the canvas flips to the same deep-purple
+ * palette so the transition is seamless.
+ */
+
+.dark body {
+  @apply bg-ink-950 text-ink-100;
+}
+
+.dark ::selection {
+  @apply bg-brand-500/40 text-white;
+}
+
+.dark :focus-visible {
+  @apply ring-brand-400 ring-offset-ink-950;
+}
+
+/* Header: transparent over the hero in both modes; dark glass when scrolled. */
+.dark .header-scrolled {
+  @apply border-white/10 bg-ink-950/95 backdrop-blur-xl;
+}
+
+.dark .header-mobile {
+  @apply border-white/10 bg-ink-950;
+}
+
+/* Component overrides — mirrors of the light classes with dark tokens. */
+.dark .eyebrow {
+  @apply text-brand-300;
+}
+
+.dark .lede {
+  @apply text-ink-300;
+}
+
+/* Ink text utilities shift to lighter shades in dark mode. The .on-dark
+   sections already use text-white / text-brand-200 so they are unaffected. */
+.dark .text-ink-900 { @apply text-ink-100; }
+.dark .text-ink-800 { @apply text-ink-200; }
+.dark .text-ink-700 { @apply text-ink-300; }
+.dark .text-ink-600 { color: #9d9ab1; }   /* ink-400 */
+.dark .text-ink-500 { color: #9d9ab1; }   /* ink-400 */
+.dark .text-ink-400 { color: #aba8bf; }   /* slightly lighter than ink-400 */
+
+/* Brand text that is too dark on a dark canvas. */
+.dark .text-brand-700 { @apply text-brand-300; }
+
+/* Light borders become subtle white hairlines. */
+.dark .border-ink-200 { border-color: rgb(255 255 255 / 0.1); }
+.dark .border-ink-200\/70 { border-color: rgb(255 255 255 / 0.1); }
+.dark .border-ink-200\/60 { border-color: rgb(255 255 255 / 0.08); }
+.dark .border-ink-200\/80 { border-color: rgb(255 255 255 / 0.1); }
+.dark .border-brand-200 { border-color: rgb(255 255 255 / 0.1); }
+.dark .border-brand-200\/70 { border-color: rgb(255 255 255 / 0.1); }
+
+/* Light surface backgrounds flip to dark glass. */
+.dark .bg-white { @apply bg-white/[0.04]; }
+.dark .bg-white\/70 { background-color: rgb(255 255 255 / 0.03); }
+.dark .bg-white\/95 { background-color: rgb(8 3 31 / 0.95); }
+.dark .bg-brand-50 { @apply bg-white/[0.03]; }
+.dark .bg-brand-50\/70 { background-color: rgb(255 255 255 / 0.05); }
+.dark .bg-brand-50\/60 { background-color: rgb(255 255 255 / 0.04); }
+.dark .bg-ink-50 { @apply bg-white/[0.03]; }
+.dark .bg-ink-50\/80 { background-color: rgb(255 255 255 / 0.05); }
+.dark .bg-ink-50\/50 { background-color: rgb(255 255 255 / 0.03); }
+.dark .bg-ink-50\/70 { background-color: rgb(255 255 255 / 0.05); }
+.dark .bg-brand-100 { @apply bg-brand-500/20; }
+.dark .hover\:bg-brand-50:hover { background-color: rgb(255 255 255 / 0.05); }
+.dark .hover\:bg-brand-50\/50:hover { background-color: rgb(255 255 255 / 0.04); }
+.dark .hover\:bg-brand-50\/60:hover { background-color: rgb(255 255 255 / 0.04); }
+
+/* Dividers. */
+.dark .divide-ink-200\/70 > * + * { border-color: rgb(255 255 255 / 0.08); }
+.dark .divide-ink-200\/60 > * + * { border-color: rgb(255 255 255 / 0.08); }
+.dark .divide-ink-200 > * + * { border-color: rgb(255 255 255 / 0.1); }
+
+/* Border opacity variants. */
+.dark .border-ink-200\/80 { border-color: rgb(255 255 255 / 0.1); }
+
+.dark .card {
+  @apply border-white/10 bg-white/[0.04] shadow-none;
+}
+
+.dark .card-tile {
+  @apply border-white/10 bg-white/[0.04];
+}
+
+.dark .card-flat {
+  @apply bg-white/[0.03];
+}
+
+.dark .chip {
+  @apply border-white/20 bg-white/[0.07] text-ink-200;
+}
+
+.dark .icon-tile-soft {
+  @apply bg-white/10 text-brand-300;
+}
+
+.dark .canvas-tint {
+  @apply bg-ink-900;
+  background-image: var(--grain);
+  background-size: 160px 160px;
+  background-blend-mode: soft-light;
+}
+
+.dark .btn-secondary {
+  @apply text-brand-300 hover:bg-brand-500 hover:text-white;
+}
+
+.dark .link-arrow {
+  @apply text-brand-300 hover:text-brand-200;
+}
+
+.dark .link-muted {
+  color: #aba8bf;
+  @apply hover:text-brand-300;
+}
+
+.dark .prose-page {
+  @apply text-ink-300;
+}
+
+/* Brand logo swap: the <img> picks the dark lockup via a CSS variable. */
+.dark .brand-logo-light { display: none; }
+.brand-logo-dark { display: none; }
+.dark .brand-logo-dark { display: inline-flex; }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

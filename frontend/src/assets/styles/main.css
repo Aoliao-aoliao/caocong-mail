@@ -1,0 +1,326 @@
+/*
+ * Typography and palette are shared with the marketing site in ../../website so
+ * The public site and mail app read as one product. Inter is the UI face
+ * (what proton.me ships as "ProtonSans"); Alegreya Sans only sets the Latin
+ * wordmark on the auth screens.
+ */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-var.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-ext-var.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── CSS 变量（浅色模式） ─────────────────────────────────────────── */
+/* 色板与 website/tailwind.config.js 的 brand / ink 两组色阶一一对应。 */
+@layer base {
+  :root {
+    --background:          0 0% 100%;
+    --foreground:          251 54% 16%;   /* ink-900  #1b1340 */
+    --card:                0 0% 100%;
+    --card-foreground:     251 54% 16%;
+    --popover:             0 0% 100%;
+    --popover-foreground:  251 54% 16%;
+    --primary:             252 100% 65%;  /* brand-500 #6d4aff */
+    --primary-foreground:  0 0% 100%;
+    --secondary:           250 25% 95%;   /* ink-100  #f1f0f6 */
+    --secondary-foreground:251 54% 16%;
+    --muted:               250 25% 95%;
+    --muted-foreground:    248 12% 48%;   /* ink-500  #6f6b8a */
+    --accent:              252 100% 98%;  /* brand-50 #f7f5ff */
+    --accent-foreground:   251 54% 16%;
+    --destructive:         0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border:              252 21% 91%;   /* ink-200  #e4e2ec */
+    --input:               252 21% 91%;
+    --ring:                252 100% 65%;
+    --radius:              .625rem;
+    --success:             142 71% 35%;
+    --success-foreground:  0 0% 100%;
+    --warning:             33 92% 45%;
+    --warning-foreground:  0 0% 100%;
+    --info:                252 100% 65%;
+    --info-foreground:     0 0% 100%;
+  }
+
+  /* ─── 深色模式 ─────────────────────────────────────────────────── */
+  .dark {
+    --background:          251 82% 7%;    /* ink-950  #08031f */
+    --foreground:          250 30% 96%;
+    --card:                251 54% 11%;
+    --card-foreground:     250 30% 96%;
+    --popover:             251 54% 11%;
+    --popover-foreground:  250 30% 96%;
+    --primary:             252 100% 70%;
+    --primary-foreground:  0 0% 100%;
+    --secondary:           251 33% 20%;
+    --secondary-foreground:250 30% 96%;
+    --muted:               251 40% 15%;
+    --muted-foreground:    250 18% 70%;
+    --accent:              251 33% 20%;
+    --accent-foreground:   250 30% 96%;
+    --destructive:         0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border:              251 28% 22%;
+    --input:               251 28% 22%;
+    --ring:                252 100% 70%;
+    --success:             142 65% 45%;
+    --success-foreground:  0 0% 100%;
+    --warning:             38 92% 55%;
+    --warning-foreground:  251 82% 7%;
+    --info:                252 100% 70%;
+    --info-foreground:     0 0% 100%;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+                 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB',
+                 'Microsoft YaHei', sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Auth pages (login / register / reset). Both variants must live in this
+     layer together: a scoped <style> in AuthShell would be unlayered, and an
+     unlayered rule wins over every layered one regardless of specificity,
+     so the light background would survive into dark mode. */
+  .auth-canvas {
+    background-color: #f6f5fc;
+    background-image: linear-gradient(180deg, #f8f7fd 0%, #f1eefb 100%);
+  }
+
+  .dark .auth-canvas {
+    background-color: hsl(var(--background));
+    background-image: linear-gradient(180deg, hsl(251 54% 11%) 0%, hsl(var(--background)) 100%);
+  }
+
+  input, select, textarea {
+    color: hsl(var(--foreground));
+  }
+
+  select option {
+    background-color: hsl(var(--popover));
+    color: hsl(var(--popover-foreground));
+  }
+}
+
+/* ─── 组件类 ──────────────────────────────────────────────────────── */
+@layer components {
+  /* Brand name next to the logo. Alegreya Sans only covers Latin, so an
+     organisation with a Chinese name falls back to the UI face. */
+  .wordmark {
+    font-family: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center rounded-lg text-sm font-medium
+           transition-colors focus-visible:outline-none focus-visible:ring-2
+           focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary    { @apply bg-primary text-primary-foreground shadow-sm hover:bg-primary/90; }
+  .btn-destructive{ @apply bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90; }
+  .btn-outline    { @apply border border-border bg-background text-foreground shadow-sm hover:bg-accent hover:text-accent-foreground; }
+  .btn-ghost      { @apply text-muted-foreground hover:bg-accent hover:text-accent-foreground; }
+  .btn-link       { @apply text-primary underline-offset-4 hover:underline; }
+  .btn-sm         { @apply h-8 px-3 text-xs; }
+  .btn-md         { @apply h-10 px-4; }
+  .btn-lg         { @apply h-11 px-5 text-[0.9375rem]; }
+
+  /* Sign-in flow. account.proton.me keeps rounded rectangles here even though
+     the marketing site uses pills, so the shapes intentionally differ. */
+  .btn-pill       { @apply rounded-full; }
+  .btn-cta {
+    @apply btn rounded-xl bg-primary text-primary-foreground font-semibold
+           hover:bg-primary/90 active:translate-y-px;
+  }
+  .btn-outline-brand {
+    @apply btn rounded-xl bg-transparent font-semibold text-primary
+           shadow-[inset_0_0_0_2px_currentColor]
+           hover:bg-primary hover:text-primary-foreground hover:shadow-transparent;
+  }
+
+  .btn-soft-success {
+    @apply border border-green-500/30 bg-green-500/10 text-green-700 shadow-sm hover:bg-green-500/20 dark:text-green-400;
+  }
+  .btn-soft-danger {
+    @apply border border-red-500/30 bg-red-500/10 text-red-700 shadow-sm hover:bg-red-500/20 dark:text-red-400;
+  }
+
+  /* Toggle switch */
+  .ns-switch {
+    @apply relative inline-flex h-6 w-11 items-center rounded-full border-2 border-transparent
+           bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+           cursor-pointer;
+  }
+  .ns-switch.ns-switch-on { @apply bg-primary; }
+  .ns-switch-thumb {
+    @apply pointer-events-none block h-4 w-4 rounded-full bg-background shadow-lg
+           transition-transform translate-x-0.5;
+  }
+  .ns-switch.ns-switch-on .ns-switch-thumb { @apply translate-x-5; }
+
+  .input {
+    @apply flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2
+           text-sm text-foreground placeholder:text-muted-foreground
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .select {
+    @apply flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2
+           text-sm text-foreground
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .textarea {
+    @apply flex min-h-[80px] w-full rounded-lg border border-input bg-background px-3 py-2
+           text-sm text-foreground placeholder:text-muted-foreground
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+           disabled:cursor-not-allowed disabled:opacity-50 resize-y;
+  }
+
+  .card { @apply rounded-lg border border-border bg-card text-card-foreground shadow-sm; }
+
+  /* ── 登录 / 注册 / 找回密码 ─────────────────────────────────────── */
+  .auth-label { @apply mb-1.5 block text-sm font-semibold text-foreground; }
+  .auth-input {
+    @apply flex h-12 w-full rounded-xl border border-input bg-background px-4 text-sm
+           text-foreground transition-shadow placeholder:text-muted-foreground
+           focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .auth-alert    { @apply rounded-xl bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive; }
+  .auth-notice   { @apply rounded-xl bg-primary/10 px-3.5 py-2.5 text-sm text-primary; }
+  .auth-divider  { @apply my-6 flex items-center gap-3 text-xs text-muted-foreground; }
+  .auth-divider::before,
+  .auth-divider::after { @apply h-px flex-1 bg-border content-['']; }
+  .auth-link     { @apply font-medium text-primary underline underline-offset-4 hover:no-underline; }
+
+  /* The -400 shades were picked for dark mode and wash out on the light canvas,
+     so each badge carries a darker light-mode text colour. */
+  .badge         { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .badge-success { @apply bg-green-500/15 text-green-700 dark:text-green-400; }
+  .badge-warning { @apply bg-yellow-500/15 text-yellow-700 dark:text-yellow-400; }
+  .badge-danger  { @apply bg-red-500/15 text-red-700 dark:text-red-400; }
+  .badge-muted   { @apply bg-muted text-muted-foreground; }
+  .badge-primary { @apply bg-primary/15 text-primary; }
+
+  .kbd {
+    @apply inline-flex h-6 min-w-6 items-center justify-center rounded border border-border
+           bg-muted px-1.5 font-mono text-xs font-medium shadow-sm;
+  }
+  .skeleton { @apply animate-pulse rounded bg-muted; }
+
+  /* Rendered body of a received mail (inbox reader and blocked-mail viewer).
+     Works together with fitFixedWidths(), which rewrites the sender's pixel
+     widths; these rules catch what it deliberately leaves alone. No !important
+     on the shared cap, or it would override the per-element max-width that
+     fitFixedWidths sets and stretch a 736px mail across a wide reader. */
+  .mail-content table,
+  .mail-content pre,
+  .mail-content div,
+  .mail-content blockquote {
+    max-width: 100%;
+  }
+
+  /* Images keep their authored width attribute, so they need a cap that beats
+     an inline max-width; height follows to preserve the aspect ratio. */
+  .mail-content img {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  /* `anywhere` rather than the break-word utility: only `anywhere` lets a long
+     unbreakable URL stop inflating the min-content width of its table column. */
+  .mail-content {
+    overflow-wrap: anywhere;
+  }
+
+  .mail-content pre {
+    white-space: pre-wrap;
+  }
+}
+
+/* ─── Toast ──────────────────────────────────────────────────────── */
+.toast-enter-active { transition: all .3s ease; }
+.toast-leave-active { transition: all .2s ease; }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateX(100%); }
+
+/* ─── Fade ───────────────────────────────────────────────────────── */
+.fade-enter-active, .fade-leave-active { transition: opacity .2s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+
+/* ─── 滚动条 ──────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.5); }
+
+html, body, #app { height: 100%; }
+body { overflow: hidden; }
+
+/* Keep the UI responsive on low-end VPS/browser combinations. */
+.backdrop-blur,
+.backdrop-blur-sm,
+.backdrop-blur-md {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Admin pages favor instant response over decorative motion. */
+.admin-fast *,
+.admin-fast *::before,
+.admin-fast *::after {
+  transition-duration: 0ms !important;
+}
+
+.admin-fast .animate-in,
+.admin-fast .fade-in,
+.admin-fast .animate-pulse {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

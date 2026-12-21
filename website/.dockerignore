@@ -1,0 +1,8 @@
+# The Dockerfile runs its own install, then `COPY . .`. Without these exclusions
+# a host node_modules/ would clobber the image's freshly installed one, which
+# breaks the build when the host is Windows/WSL (binaries lose the exec bit).
+node_modules
+dist
+.env
+.env.*
+*.log

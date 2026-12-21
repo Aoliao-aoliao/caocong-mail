@@ -1,0 +1,391 @@
+package v1
+
+import (
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+
+	"github.com/nodemail/backend/internal/auth"
+	"github.com/nodemail/backend/internal/middleware"
+)
+
+// Register sets up all API v1 routes
+func Register(app *fiber.App, db *pgxpool.Pool, rdb *redis.Client) {
+	authSvc := auth.NewService(db, rdb)
+
+	// 全局基础防护墙: 单 IP 一分钟最多 300 次调用
+	api := app.Group("/api/v1", middleware.RateLimit(300, time.Minute))
+
+	// Published pricing and per-host branding — read by the marketing site and
+	// by the login screen before a session exists.
+	publicHandler := NewPublicHandler(db)
+	api.Get("/public/pricing", publicHandler.Pricing)
+	api.Get("/public/branding", publicHandler.Branding)
+	api.Get("/public/org-logo/:id", publicHandler.OrgLogo)
+
+	// ── Public Auth ───────────────────────────────────────
+	authHandler := NewAuthHandler(authSvc, db, rdb)
+	api.Get("/oauth-providers", authHandler.ListProviders)
+	api.Get("/public/session", authHandler.Session)
+
+	// Payment callbacks — no auth, trust comes from the gateway signature.
+	publicOrderHandler := NewOrderHandler(db)
+	api.Get("/payment/callback", publicOrderHandler.Callback)
+	api.Get("/payment/epay/notify", publicOrderHandler.EpayNotify)
+	api.Post("/payment/epay/notify", publicOrderHandler.EpayNotify)
+	api.Get("/payment/epay/return", publicOrderHandler.EpayReturn)
+	api.Post("/payment/bepusdt/notify", publicOrderHandler.BepusdtNotify)
+	api.Get("/payment/bepusdt/return", publicOrderHandler.BepusdtReturn)
+
+	// ── Auth ──────────────────────────────────────────────
+	authGroup := api.Group("/auth")
+
+	// 重装防爆盾：专门针对防猜验证码/字典跑密码的接口进行极低频压制 (5次/分钟)
+	loginLimiter := middleware.RateLimit(5, time.Minute)
+
+	authGroup.Post("/register", loginLimiter, authHandler.Register)
+	authGroup.Post("/register/verify", loginLimiter, authHandler.VerifyRegistration)
+	authGroup.Post("/register/resend", loginLimiter, authHandler.ResendRegisterCode)
+	authGroup.Post("/password/forgot", loginLimiter, authHandler.ForgotPassword)
+	authGroup.Post("/password/reset", loginLimiter, authHandler.ResetPassword)
+	authGroup.Post("/login", loginLimiter, authHandler.Login)
+	authGroup.Post("/logout", authHandler.Logout)
+	authGroup.Post("/oauth/:provider/challenge", loginLimiter, authHandler.OAuthChallenge)
+	authGroup.Post("/oauth/:provider/url", authHandler.OAuthURL)
+	authGroup.Post("/oauth/:provider/exchange", authHandler.OAuthExchange)
+	authGroup.Post("/oauth/totp/verify", loginLimiter, authHandler.VerifyOAuthTOTP)
+	authGroup.Post("/refresh", authHandler.Refresh)
+	authGroup.Get("/me", middleware.Auth(authSvc, db), middleware.BrowserOnly(), authHandler.Me)
+
+	userHandler := NewUserHandler(db, authSvc)
+	api.Post("/telegram/webhook", userHandler.TelegramWebhook)
+
+	// ── Protected routes ──────────────────────────────────
+	protected := api.Group("", middleware.Auth(authSvc, db))
+	protected.Use(middleware.APIKeyScopeGuard())
+	credentialChange := middleware.RejectImpersonation()
+
+	// Users / Settings
+	protected.Post("/auth/oauth/:provider/bind/challenge", loginLimiter, credentialChange, authHandler.OAuthBindChallenge)
+	protected.Post("/auth/oauth/:provider/bind/url", credentialChange, authHandler.OAuthBindURL)
+	protected.Post("/auth/oauth/:provider/bind/exchange", credentialChange, authHandler.OAuthBindExchange)
+	protected.Get("/auth/oauth-bindings", authHandler.OAuthBindings)
+	protected.Delete("/auth/oauth-bindings/:provider", credentialChange, authHandler.OAuthUnbind)
+	protected.Get("/settings", userHandler.GetSettings)
+	protected.Put("/settings", userHandler.UpdateSettings)
+	protected.Put("/settings/timezone", userHandler.UpdateTimezone)
+	protected.Get("/settings/notifications", userHandler.GetNotifications)
+	protected.Put("/settings/notifications", userHandler.UpdateNotifications)
+	protected.Post("/settings/notifications/telegram/bind", credentialChange, userHandler.StartTelegramBind)
+	protected.Post("/settings/notifications/telegram/login-bind", credentialChange, userHandler.CompleteTelegramLoginBind)
+	protected.Delete("/settings/notifications/telegram/bind", credentialChange, userHandler.UnbindTelegram)
+	protected.Post("/settings/notifications/telegram/test", userHandler.TestTelegramNotification)
+	protected.Get("/settings/signatures", userHandler.GetSignatures)
+	protected.Post("/settings/signatures", userHandler.CreateSignature)
+	protected.Put("/settings/signatures/:id", userHandler.UpdateSignature)
+	protected.Delete("/settings/signatures/:id", userHandler.DeleteSignature)
+	protected.Get("/quota", userHandler.GetQuota)
+	protected.Get("/audit", userHandler.GetUserAuditLogs)
+	protected.Post("/auth/totp/enable", credentialChange, userHandler.EnableTOTP)
+	protected.Post("/auth/totp/verify", credentialChange, userHandler.VerifyTOTP)
+	protected.Delete("/auth/totp", credentialChange, userHandler.DisableTOTP)
+	protected.Post("/auth/password/refresh", credentialChange, userHandler.RefreshPassword)
+	protected.Post("/auth/email/bind", credentialChange, userHandler.BindEmail)
+	protected.Post("/auth/email/bind/verify", credentialChange, userHandler.VerifyEmailBind)
+
+	// User search (for sharing, transfers)
+	protected.Get("/users/search", userHandler.SearchUsers)
+	protected.Get("/verified-emails", userHandler.ListVerifiedEmails)
+
+	// Domains
+	domainHandler := NewDomainHandler(db)
+	protected.Get("/domains", domainHandler.List)
+
+	// Enterprise organizations
+	orgHandler := NewOrgHandler(db)
+	orgDomainHandler := NewOrgDomainHandler(db)
+	orgMemberHandler := NewOrgMemberHandler(db)
+	orgMailboxHandler := NewOrgMailboxHandler(db)
+	planHandler := NewPlanHandler(db)
+	orderHandler := NewOrderHandler(db)
+	orgBrandingHandler := NewOrgBrandingHandler(db)
+	protected.Get("/plans", planHandler.ListActive)
+	protected.Post("/orgs/:id/orders", orderHandler.CreateOrder)
+	// Personal (Pro) subscription
+	protected.Get("/subscription", planHandler.GetMySubscription)
+	protected.Post("/subscription/orders", orderHandler.CreatePersonalOrder)
+	protected.Get("/subscription/orders", planHandler.ListMyOrders)
+	protected.Post("/subscription/orders/:orderId/cancel", planHandler.CancelMyOrder)
+	protected.Post("/subscription/orders/:orderId/pay", planHandler.PayMyOrder)
+	protected.Post("/subscription/cancel", planHandler.CancelMySubscription)
+	protected.Post("/subscription/resume", planHandler.ResumeMySubscription)
+	voucherHandler := NewVoucherHandler(db)
+	protected.Post("/voucher/redeem", voucherHandler.Redeem)
+	protected.Get("/voucher/redemptions", voucherHandler.ListMyRedemptions)
+	walletHandler := NewWalletHandler(db)
+	protected.Get("/payment/methods", walletHandler.PaymentMethods)
+	protected.Get("/wallet", walletHandler.GetBalance)
+	protected.Get("/wallet/ledger", walletHandler.Ledger)
+	protected.Post("/wallet/topup", walletHandler.Topup)
+	protected.Post("/wallet/topup/cny", walletHandler.TopupCNY)
+	protected.Get("/orgs", orgHandler.List)
+	protected.Post("/orgs", orgHandler.Create)
+	protected.Get("/orgs/:id", orgHandler.Get)
+	protected.Post("/orgs/:id/transfer-owner", orgHandler.TransferOwner)
+	protected.Delete("/orgs/:id", orgHandler.Delete)
+	protected.Get("/orgs/:id/subscription", planHandler.GetSubscription)
+	protected.Get("/orgs/:id/branding", orgBrandingHandler.Get)
+	protected.Put("/orgs/:id/branding", orgBrandingHandler.Update)
+	protected.Post("/orgs/:id/branding/logo", orgBrandingHandler.UploadLogo)
+	protected.Delete("/orgs/:id/branding/logo", orgBrandingHandler.DeleteLogo)
+	orgSendHandler := NewOrgSendHandler(db)
+	protected.Get("/orgs/:id/send-config", orgSendHandler.GetSendConfig)
+	protected.Put("/orgs/:id/send-config", orgSendHandler.SetSendConfig)
+	protected.Delete("/orgs/:id/send-config", orgSendHandler.DeleteSendConfig)
+	protected.Get("/orgs/:id/domains", orgDomainHandler.List)
+	protected.Post("/orgs/:id/domains", orgDomainHandler.Add)
+	protected.Post("/orgs/:id/domains/:domainId/verify", orgDomainHandler.Verify)
+	protected.Delete("/orgs/:id/domains/:domainId", orgDomainHandler.Delete)
+	protected.Get("/orgs/:id/members", orgMemberHandler.List)
+	protected.Post("/orgs/:id/members", orgMemberHandler.Invite)
+	protected.Put("/orgs/:id/members/:memberId", orgMemberHandler.UpdateRole)
+	protected.Delete("/orgs/:id/members/:memberId", orgMemberHandler.Remove)
+	protected.Get("/orgs/:id/mailboxes", orgMailboxHandler.List)
+	protected.Post("/orgs/:id/mailboxes", orgMailboxHandler.Create)
+	protected.Put("/orgs/:id/mailboxes/:mbId", orgMailboxHandler.Update)
+	protected.Delete("/orgs/:id/mailboxes/:mbId", orgMailboxHandler.Delete)
+
+	// Mailboxes
+	mbHandler := NewMailboxHandler(db)
+	protected.Get("/mailboxes", mbHandler.List)
+	protected.Get("/mailboxes/check", mbHandler.Check)
+	protected.Post("/mailboxes", mbHandler.Create)
+	protected.Put("/mailboxes/reorder", mbHandler.Reorder)
+	protected.Get("/mailboxes/:id", mbHandler.Get)
+	protected.Put("/mailboxes/:id", mbHandler.Update)
+	protected.Delete("/mailboxes/:id", mbHandler.Delete)
+	protected.Post("/mailboxes/:id/archive", mbHandler.Archive)
+	protected.Get("/mailboxes/:id/storage", mbHandler.GetStorage)
+
+	// App passwords
+	protected.Get("/mailboxes/:id/app-passwords", mbHandler.ListAppPasswords)
+	protected.Post("/mailboxes/:id/app-passwords", credentialChange, mbHandler.CreateAppPassword)
+	protected.Delete("/mailboxes/:id/app-passwords/:pwid", credentialChange, mbHandler.DeleteAppPassword)
+
+	// Auto-reply
+	protected.Get("/mailboxes/:id/auto-reply", mbHandler.GetAutoReply)
+	protected.Put("/mailboxes/:id/auto-reply", mbHandler.UpdateAutoReply)
+	protected.Delete("/mailboxes/:id/auto-reply", mbHandler.DeleteAutoReply)
+
+	// Mailbox shares (legacy per-mailbox API)
+	shareHandler := NewShareHandler(db)
+	protected.Get("/mailboxes/:id/shares", shareHandler.List)
+	protected.Post("/mailboxes/:id/shares", shareHandler.Create)
+	protected.Put("/mailboxes/:id/shares/:shareId", shareHandler.Update)
+	protected.Delete("/mailboxes/:id/shares/:shareId", shareHandler.Delete)
+	protected.Get("/shared-with-me", shareHandler.SharedWithMe)
+
+	// Sharing (frontend /sharing/* API)
+	sharingHandler := NewSharingHandler(db)
+	protected.Get("/sharing/granted", sharingHandler.ListGranted)
+	protected.Get("/sharing/received/pending-count", sharingHandler.PendingCount)
+	protected.Get("/sharing/received", sharingHandler.ListReceived)
+	protected.Post("/sharing/revoke-all", sharingHandler.RevokeAll)
+	protected.Post("/sharing", sharingHandler.CreateInvitation)
+	protected.Post("/sharing/:id/revoke", sharingHandler.Revoke)
+	protected.Post("/sharing/:id/accept", sharingHandler.Accept)
+	protected.Post("/sharing/:id/reject", sharingHandler.Reject)
+	protected.Put("/sharing/:id/scope", sharingHandler.UpdateScope)
+	protected.Get("/sharing/:id/activity", sharingHandler.GetActivity)
+
+	// Mailbox transfers
+	transferHandler := NewTransferHandler(db)
+	protected.Get("/transfers/pending", transferHandler.Pending)
+	protected.Get("/transfers", transferHandler.List)
+	protected.Post("/transfers", transferHandler.Create)
+	protected.Post("/transfers/:id/accept", transferHandler.Accept)
+	protected.Post("/transfers/:id/reject", transferHandler.Reject)
+	protected.Post("/transfers/:id/cancel", transferHandler.Cancel)
+
+	// Mails
+	mailHandler := NewMailHandler(db)
+	sendPermissionHandler := NewSendPermissionHandler(db)
+	protected.Get("/mails", mailHandler.ListAll)
+	protected.Get("/mailboxes/:mbId/mails", mailHandler.List)
+	protected.Patch("/mails/batch", mailHandler.BatchUpdate)
+	protected.Delete("/mails/batch", mailHandler.BatchDelete)
+	protected.Post("/sent/batch/delete", mailHandler.BatchDeleteSent)
+	protected.Patch("/mails/batch/read", mailHandler.BatchMarkRead)
+	protected.Patch("/mails/batch/archive", mailHandler.BatchArchive)
+	protected.Get("/mails/search", mailHandler.Search)
+	protected.Post("/mails/send", mailHandler.Send)
+	protected.Post("/mails/draft", mailHandler.SaveDraft)
+	protected.Get("/send-permissions", sendPermissionHandler.Mine)
+	protected.Post("/send-permissions", sendPermissionHandler.Create)
+	protected.Post("/mails/import", mailHandler.Import)
+	protected.Post("/mailboxes/:id/import", mailHandler.Import)
+	protected.Get("/mailboxes/:id/export", mailHandler.ExportMailbox)
+	protected.Get("/mails/:id/raw", mailHandler.GetRaw)
+	protected.Get("/mails/:id/thread", mailHandler.GetThread)
+	protected.Get("/mails/:id", mailHandler.Get)
+	protected.Patch("/mails/:id", mailHandler.Update)
+	protected.Delete("/mails/:id", mailHandler.Delete)
+	protected.Delete("/mails/batch/hard", mailHandler.BatchHardDelete)
+	protected.Delete("/mails/:id/hard", mailHandler.HardDelete)
+
+	// Blocked mails
+	protected.Get("/blocked-mails", mailHandler.ListBlocked)
+	protected.Get("/blocked-mails/:id", mailHandler.GetBlocked)
+	protected.Post("/blocked-mails/:id/release", mailHandler.ReleaseBlocked)
+	protected.Delete("/blocked-mails/:id", mailHandler.DeleteBlocked)
+
+	// Attachments (Proxy Upload)
+	attachmentHandler := NewAttachmentHandler(db)
+	protected.Post("/attachments/upload-image", attachmentHandler.UploadImage)
+	protected.Post("/upload/attachment", attachmentHandler.UploadAttachment)
+	protected.Get("/mails/:id/attachments/:attId/download", attachmentHandler.DownloadAttachment)
+	protected.Get("/mails/:id/attachments/:attId/thumbnail", attachmentHandler.DownloadAttachment)
+	protected.Get("/attachments/:attId/download", attachmentHandler.DownloadAttachment)
+	protected.Delete("/attachments/:attId", attachmentHandler.DeleteAttachment)
+
+	// Folders
+	folderHandler := NewFolderHandler(db)
+	protected.Get("/mailboxes/:mbId/folders", folderHandler.List)
+	protected.Post("/mailboxes/:mbId/folders", folderHandler.Create)
+	protected.Put("/folders/:id", folderHandler.Update)
+	protected.Delete("/folders/:id", folderHandler.Delete)
+
+	// Labels
+	labelHandler := NewLabelHandler(db)
+	protected.Get("/labels", labelHandler.List)
+	protected.Post("/labels", labelHandler.Create)
+	protected.Put("/labels/:id", labelHandler.Update)
+	protected.Delete("/labels/:id", labelHandler.Delete)
+	protected.Post("/mails/:id/labels/:labelId", labelHandler.AddToMail)
+	protected.Delete("/mails/:id/labels/:labelId", labelHandler.RemoveFromMail)
+
+	// Contacts
+	contactHandler := NewContactHandler(db)
+	protected.Get("/contacts", contactHandler.List)
+	protected.Post("/contacts", contactHandler.Create)
+	protected.Put("/contacts/:id", contactHandler.Update)
+	protected.Delete("/contacts/:id", contactHandler.Delete)
+	protected.Get("/contacts/acl", contactHandler.GetACL)
+	protected.Post("/contacts/acl", contactHandler.AddACL)
+	protected.Delete("/contacts/acl/:id", contactHandler.DeleteACL)
+
+	// Rules
+	ruleHandler := NewRuleHandler(db)
+	protected.Get("/rules", ruleHandler.List)
+	protected.Post("/rules", ruleHandler.Create)
+	protected.Put("/rules/:id", ruleHandler.Update)
+	protected.Delete("/rules/:id", ruleHandler.Delete)
+	protected.Patch("/rules/:id/toggle", ruleHandler.Toggle)
+
+	// Cleanup
+	cleanupHandler := NewCleanupHandler(db)
+	protected.Get("/cleanup/stats", cleanupHandler.GetStats)
+	protected.Get("/cleanup/pending", cleanupHandler.GetPending)
+	protected.Post("/cleanup/schedule", cleanupHandler.Schedule)
+	protected.Post("/cleanup/cancel/:id", cleanupHandler.Cancel)
+	protected.Post("/cleanup/keep-forever/:id", cleanupHandler.KeepForever)
+	protected.Post("/cleanup/purge/:mailboxId", mailHandler.PurgeMailbox)
+
+	// Stats
+	statsHandler := NewStatsHandler(db)
+	protected.Get("/stats", statsHandler.Get)
+	protected.Get("/stats/overview", statsHandler.GetOverview)
+	protected.Get("/stats/trend", statsHandler.GetTrend)
+	protected.Get("/stats/trends", statsHandler.GetTrends)
+	protected.Get("/stats/top-contacts", statsHandler.GetTopContacts)
+
+	// API Keys
+	apiKeyHandler := NewAPIKeyHandler(db)
+	protected.Get("/api-keys", middleware.BrowserOnly(), apiKeyHandler.List)
+	protected.Post("/api-keys", middleware.BrowserOnly(), credentialChange, apiKeyHandler.Create)
+	protected.Delete("/api-keys/:id", middleware.BrowserOnly(), credentialChange, apiKeyHandler.Delete)
+
+	// Notifications (system announcements + personal events)
+	notificationHandler := NewNotificationHandler(db)
+	protected.Get("/notifications", notificationHandler.List)
+	protected.Get("/notifications/unread-count", notificationHandler.UnreadCount)
+	protected.Post("/notifications/read-all", notificationHandler.MarkAllRead)
+	protected.Post("/notifications/:id/read", notificationHandler.MarkRead)
+
+	// Tickets
+	ticketHandler := NewTicketHandler(db)
+	protected.Get("/tickets", ticketHandler.List)
+	protected.Post("/tickets", ticketHandler.Create)
+	protected.Get("/tickets/:id", ticketHandler.Get)
+	protected.Post("/tickets/:id/replies", ticketHandler.Reply)
+	protected.Post("/tickets/:id/close", ticketHandler.Close)
+	protected.Post("/tickets/:id/reopen", ticketHandler.Reopen)
+
+	// Admin routes
+	admin := protected.Group("/admin", middleware.AdminOnly())
+	admin.Get("/dashboard", userHandler.AdminGetDashboard)
+	admin.Get("/mailboxes", mbHandler.AdminList)
+	admin.Put("/mailboxes/:id", mbHandler.AdminUpdate)
+	admin.Get("/users", userHandler.AdminListUsers)
+	admin.Put("/users/:id", userHandler.AdminUpdateUser)
+
+	// Enhanced User Mgmt
+	admin.Post("/users/:id/reset-password", userHandler.AdminResetPassword)
+	admin.Post("/users/:id/reset-2fa", userHandler.AdminReset2FA)
+	admin.Post("/users/:id/force-logout", userHandler.AdminForceLogout)
+	admin.Delete("/users/:id", userHandler.AdminDeleteUser)
+	admin.Get("/users/:id/stats", userHandler.AdminGetUserStats)
+	admin.Post("/users/:id/impersonate", userHandler.AdminImpersonate)
+
+	admin.Get("/settings", userHandler.AdminGetSettings)
+	admin.Put("/settings", userHandler.AdminUpdateSettings)
+	admin.Post("/settings/system-smtp/test", userHandler.AdminTestSystemSMTP)
+	admin.Get("/announcements", notificationHandler.AdminList)
+	admin.Post("/announcements", notificationHandler.AdminCreate)
+	admin.Put("/announcements/:id", notificationHandler.AdminUpdate)
+	admin.Delete("/announcements/:id", notificationHandler.AdminDelete)
+	admin.Get("/reserved-mailbox-prefixes", userHandler.AdminGetReservedMailboxPrefixes)
+	admin.Get("/send-channels", userHandler.AdminListSendChannels)
+	admin.Post("/send-channels", userHandler.AdminCreateSendChannel)
+	admin.Put("/send-channels/:id", userHandler.AdminUpdateSendChannel)
+	admin.Post("/send-channels/:id/test", mailHandler.AdminTestSendChannel)
+	admin.Delete("/send-channels/:id", userHandler.AdminDeleteSendChannel)
+	admin.Get("/audit", userHandler.AdminGetAuditLogs)
+	admin.Get("/mail-flows", userHandler.AdminGetMailFlows)
+	admin.Get("/blacklists", userHandler.AdminGetBlacklist)
+	admin.Post("/blacklists", userHandler.AdminAddBlacklist)
+	admin.Delete("/blacklists/:id", userHandler.AdminDeleteBlacklist)
+	admin.Get("/oauth-providers", authHandler.AdminListProviders)
+	admin.Post("/oauth-providers", authHandler.AdminCreateProvider)
+	admin.Put("/oauth-providers/:id", authHandler.AdminUpdateProvider)
+	admin.Get("/tickets", ticketHandler.AdminList)
+	admin.Put("/tickets/:id", ticketHandler.AdminUpdate)
+	admin.Delete("/tickets/:id", ticketHandler.AdminDelete)
+	admin.Get("/domains", domainHandler.AdminList)
+	admin.Post("/domains", domainHandler.AdminCreate)
+	admin.Put("/domains/:id", domainHandler.AdminUpdate)
+	admin.Delete("/domains/:id", domainHandler.AdminDelete)
+	admin.Post("/domains/:id/set-default", domainHandler.AdminSetDefault)
+	admin.Post("/domains/:id/dkim", domainHandler.AdminGenerateDKIM)
+	admin.Get("/domains/:id/health", domainHandler.AdminDomainHealth)
+	admin.Get("/send-permissions", sendPermissionHandler.AdminList)
+	admin.Put("/send-permissions/:id", sendPermissionHandler.AdminDecide)
+
+	// Enterprise plans & subscriptions (platform admin)
+	admin.Get("/plans", planHandler.AdminList)
+	admin.Post("/plans", planHandler.AdminCreate)
+	admin.Put("/plans/:id", planHandler.AdminUpdate)
+	admin.Delete("/plans/:id", planHandler.AdminDelete)
+	admin.Get("/orgs", planHandler.AdminListOrgs)
+	admin.Post("/orgs/:id/subscription", planHandler.AdminGrantSubscription)
+	admin.Post("/users/:id/subscription", planHandler.AdminGrantUserSubscription)
+	admin.Delete("/users/:id/subscription", planHandler.AdminRevokeUserSubscription)
+	admin.Get("/orders", planHandler.AdminListOrders)
+	admin.Post("/orders/:orderId/mark-paid", planHandler.AdminMarkOrderPaid)
+	admin.Get("/vouchers", voucherHandler.AdminList)
+	admin.Post("/vouchers", voucherHandler.AdminCreate)
+	admin.Put("/vouchers/:id", voucherHandler.AdminUpdate)
+	admin.Delete("/vouchers/:id", voucherHandler.AdminDelete)
+}

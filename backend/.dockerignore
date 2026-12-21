@@ -1,0 +1,55 @@
+# Local configuration and credentials must never enter a Docker build context.
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+secrets/
+credentials/
+*.secret
+*.secrets
+*.credentials
+*.pem
+*.key
+*.p12
+*.pfx
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+
+# Runtime data belongs in named volumes, not image layers.
+uploads/
+storage/
+logs/
+tmp/
+var/
+
+# Local build and test output.
+bin/
+dist/
+coverage/
+.cache/
+tmp/
+*.log
+*.out
+*.test
+*.exe
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+coverage*.json
+coverage*.xml
+test-results/
+
+# Editor, VCS and host-specific files.
+.git/
+.gitignore
+.github/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

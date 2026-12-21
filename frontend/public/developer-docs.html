@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="草丛 Mail 邮箱开发文档，包含 OpenAPI 规范与接口调试说明。">
+  <title>草丛 Mail 邮箱开发文档</title>
+  <meta name="theme-color" content="#6D4AFF">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <style>
+    /* ── Reset ───────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      background: #000212;
+      color: #f7f8f8;
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+
+    .app-shell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid #313245; flex-shrink: 0;
+      background: #000212; z-index: 10;
+    }
+    .top-bar h1 { font-size: 14px; font-weight: 600; color: #f7f8f8; }
+    .top-bar .back-btn {
+      display: flex; align-items: center; gap: 6px; font-size: 13px; color: #b4bcd0;
+      text-decoration: none; padding: 4px 10px; border: 1px solid #313245; border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .top-bar .back-btn:hover { background: #0d0f1e; color: #f7f8f8; }
+    .top-bar .back-btn svg { width: 14px; height: 14px; }
+
+    .scalar-wrapper { flex: 1; overflow: hidden; position: relative; }
+
+    /* ── Scalar theme (seek.li variables) ───────── */
+    @layer scalar-theme {
+      .dark-mode {
+        --scalar-color-1: #f7f8f8;
+        --scalar-color-2: rgb(180,188,208);
+        --scalar-color-3: #b4bcd099;
+        --scalar-color-accent: #828fff;
+        --scalar-background-1: #000212;
+        --scalar-background-2: #0d0f1e;
+        --scalar-background-3: #232533;
+        --scalar-background-accent: #8ab4f81f;
+        --scalar-border-color: #313245;
+        --scalar-code-language-color-supersede: var(--scalar-color-3);
+
+        --scalar-color-green: #00b648;
+        --scalar-color-red: #dc1b19;
+        --scalar-color-yellow: #ffc90d;
+        --scalar-color-blue: #4eb3ec;
+        --scalar-color-orange: #ff8d4d;
+        --scalar-color-purple: #b191f9;
+        --scalar-button-1: rgba(255,255,255,1);
+        --scalar-button-1-hover: rgba(255,255,255,0.9);
+        --scalar-button-1-color: black;
+      }
+      .dark-mode .t-doc__sidebar {
+        --scalar-sidebar-background-1: var(--scalar-background-1);
+        --scalar-sidebar-item-hover-color: currentColor;
+        --scalar-sidebar-item-hover-background: var(--scalar-background-2);
+        --scalar-sidebar-item-active-background: rgba(255,255,255,0.1);
+        --scalar-sidebar-border-color: var(--scalar-border-color);
+        --scalar-sidebar-color-1: var(--scalar-color-1);
+        --scalar-sidebar-color-2: var(--scalar-color-2);
+        --scalar-sidebar-color-active: var(--scalar-color-accent);
+        --scalar-sidebar-search-background: rgba(255,255,255,0.1);
+        --scalar-sidebar-search-border-color: 1px solid rgba(255,255,255,0.05);
+        --scalar-sidebar-search-color: var(--scalar-color-3);
+      }
+    }
+
+    .dark-mode h2.t-editor__heading,
+    .dark-mode .t-editor__page-title h1,
+    .dark-mode h1.section-header:not(::selection),
+    .dark-mode .markdown h1,
+    .dark-mode .markdown h2,
+    .dark-mode .markdown h3,
+    .dark-mode .markdown h4,
+    .dark-mode .markdown h5,
+    .dark-mode .markdown h6 {
+      -webkit-text-fill-color: transparent;
+      background-image: linear-gradient(to right bottom, rgb(255,255,255) 30%, rgba(255,255,255,0.38));
+      -webkit-background-clip: text; background-clip: text;
+    }
+
+    .sidebar-search { backdrop-filter: blur(12px); }
+    .dark-mode .scalar-card { background: rgba(255,255,255,0.05) !important; }
+    .dark-mode .scalar-card * { --scalar-background-2: transparent !important; --scalar-background-1: transparent !important; }
+    .badge { box-shadow: 0 0 0 1px var(--scalar-border-color); margin-right: 6px; }
+    .dark-mode *::selection { background-color: color-mix(in srgb, var(--scalar-color-accent), transparent 50%); }
+
+    /* Force desktop layout */
+    .scalar-app.references-layout {
+      display: grid !important;
+      grid-template-columns: 288px 1fr !important;
+      grid-template-rows: auto 1fr auto !important;
+      grid-template-areas: "header header" "navigation rendered" "footer footer" !important;
+      height: 100% !important; min-height: unset !important;
+    }
+    .scalar-app aside.t-doc__sidebar { display: flex !important; }
+
+    #loading {
+      display: flex; align-items: center; justify-content: center;
+      height: 100%; color: #b4bcd0; font-size: 14px; gap: 10px;
+    }
+    .spinner {
+      width: 20px; height: 20px; border: 2px solid #313245; border-top-color: #828fff;
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+
+<body class="dark-mode">
+  <div class="app-shell">
+    <div class="top-bar">
+      <h1>API 文档</h1>
+      <a href="manage/developer" class="back-btn">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+        </svg>
+        返回控制台
+      </a>
+    </div>
+
+    <!-- The container scalar will mount into -->
+    <div class="scalar-wrapper" id="scalar-container">
+      <div id="loading"><div class="spinner"></div>加载 API 文档中...</div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      // Access tokens are stored in HttpOnly cookies; API docs should use a manually pasted API key.
+      var token = '';
+
+      var config = {
+        darkMode: true,
+        forceDarkModeState: 'dark',
+        defaultHttpClient: { targetKey: 'shell', clientKey: 'curl' },
+        authentication: {
+          preferredSecurityScheme: 'BearerAuth',
+          http: { bearer: { token: token } }
+        },
+        layout: 'modern',
+        hideModels: false,
+        defaultOpenAllTags: false,
+        withDefaultFonts: false,
+        searchHotKey: 'k',
+      };
+
+      // ── 1. Create the auto-init div that Scalar 1.25 expects ──
+      var el = document.createElement('div');
+      // Using data-spec-url guarantees it auto-initializes
+      el.setAttribute('data-spec-url', 'openapi.json');
+      el.setAttribute('data-configuration', JSON.stringify(config));
+      el.style.height = '100%';
+      el.style.overflow = 'auto';
+
+      document.getElementById('scalar-container').appendChild(el);
+
+      // ── 2. Fix Open API Client Link via Observer ──────────────
+      // Wait for Scalar to render the Open API Client button
+      var targetOpenApiUrl = new URL('openapi.json', window.location.href).toString();
+      var observer = new MutationObserver(function() {
+        var loading = document.getElementById('loading');
+        if (loading && document.querySelector('.t-doc__sidebar')) {
+          loading.remove(); // Remove loading state once sidebar renders
+        }
+
+        document.querySelectorAll('a[href*="client.scalar.com"]').forEach(function(btn) {
+          if (!btn.dataset.urlPatched) {
+            btn.dataset.urlPatched = 'true';
+            try {
+              var url = new URL(btn.href);
+              url.searchParams.set('url', targetOpenApiUrl);
+              url.searchParams.set('integration', 'vue');
+              url.searchParams.set('utm_source', 'api-reference');
+              url.searchParams.set('utm_medium', 'button');
+              url.searchParams.set('utm_campaign', 'sidebar');
+              btn.href = url.toString();
+            } catch(e) {}
+          }
+        });
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    })();
+  </script>
+
+  <!-- Load Scalar API reference only after the auto-init DOM node is injected. -->
+  <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.47.0"></script>
+
+</body>
+</html>

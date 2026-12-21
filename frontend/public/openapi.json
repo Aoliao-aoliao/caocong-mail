@@ -1,0 +1,449 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CaoCong Mail API",
+    "version": "1.0.0",
+    "description": "草丛 Mail 开发者 API。使用个人设置里的 API 密钥调用，格式为 Authorization: Bearer nm_... 或 X-API-Key: nm_..."
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "当前站点"
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Authorization: Bearer nm_..."
+      },
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "X-API-Key: nm_..."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" }
+        }
+      },
+      "MailboxCreate": {
+        "type": "object",
+        "required": ["local_part"],
+        "properties": {
+          "local_part": { "type": "string", "example": "hello" },
+          "domain_id": { "type": "string", "description": "可选，不传时使用默认域名" }
+        }
+      },
+      "MailSend": {
+        "type": "object",
+        "required": ["mailbox_id", "to"],
+        "properties": {
+          "draft_id": { "type": "string", "description": "可选，发送已有草稿时填写" },
+          "mailbox_id": { "type": "string", "description": "发件邮箱 ID" },
+          "to": { "type": "string", "example": "user@example.net" },
+          "cc": { "type": "string" },
+          "bcc": { "type": "string" },
+          "subject": { "type": "string", "example": "Hello" },
+          "body_text": { "type": "string" },
+          "body_html": { "type": "string" },
+          "attachments": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "已上传附件 ID 列表"
+          }
+        }
+      },
+      "Contact": {
+        "type": "object",
+        "required": ["name", "email"],
+        "properties": {
+          "name": { "type": "string", "example": "Alice" },
+          "email": { "type": "string", "example": "alice@example.com" }
+        }
+      },
+      "Folder": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "example": "Work" }
+        }
+      },
+      "Label": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "example": "Important" },
+          "color": { "type": "string", "example": "#3b82f6" }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "未认证或 API 密钥无效",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "权限范围不足",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/mailboxes": {
+      "get": {
+        "summary": "列出邮箱",
+        "description": "需要 scope: mailbox:read",
+        "tags": ["邮箱"],
+        "responses": {
+          "200": { "description": "邮箱列表" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "post": {
+        "summary": "创建邮箱",
+        "description": "需要 scope: mailbox:write",
+        "tags": ["邮箱"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/MailboxCreate" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "创建成功" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/mailboxes/check": {
+      "get": {
+        "summary": "检查邮箱地址是否可用",
+        "description": "需要 scope: mailbox:read",
+        "tags": ["邮箱"],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "example": "hello@example.com" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "检查结果" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/mailboxes/{id}": {
+      "get": {
+        "summary": "获取邮箱详情",
+        "description": "需要 scope: mailbox:read",
+        "tags": ["邮箱"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "邮箱详情" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "put": {
+        "summary": "更新邮箱",
+        "description": "需要 scope: mailbox:write",
+        "tags": ["邮箱"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "更新成功" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "delete": {
+        "summary": "删除邮箱",
+        "description": "需要 scope: mailbox:write",
+        "tags": ["邮箱"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "删除成功" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/mailboxes/{mbId}/mails": {
+      "get": {
+        "summary": "列出邮件",
+        "description": "需要 scope: mail:read",
+        "tags": ["邮件"],
+        "parameters": [
+          { "name": "mbId", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "folder", "in": "query", "schema": { "type": "string", "example": "INBOX" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "per_page", "in": "query", "schema": { "type": "integer", "default": 25 } }
+        ],
+        "responses": {
+          "200": { "description": "邮件列表" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/mails/{id}": {
+      "get": {
+        "summary": "获取邮件详情",
+        "description": "需要 scope: mail:read",
+        "tags": ["邮件"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "邮件详情" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "patch": {
+        "summary": "更新邮件状态",
+        "description": "需要 scope: mail:manage",
+        "tags": ["邮件"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "更新成功" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "delete": {
+        "summary": "删除邮件",
+        "description": "需要 scope: mail:manage",
+        "tags": ["邮件"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "删除成功" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/mails/search": {
+      "get": {
+        "summary": "搜索邮件",
+        "description": "需要 scope: mail:read",
+        "tags": ["邮件"],
+        "parameters": [{ "name": "q", "in": "query", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "搜索结果" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/mails/send": {
+      "post": {
+        "summary": "发送邮件",
+        "description": "需要 scope: mail:send",
+        "tags": ["邮件"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/MailSend" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "发送成功" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/upload/attachment": {
+      "post": {
+        "summary": "上传附件",
+        "description": "需要 scope: attachment:write",
+        "tags": ["附件"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": { "type": "string", "format": "binary" }
+                },
+                "required": ["file"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "上传成功" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/contacts": {
+      "get": {
+        "summary": "列出联系人",
+        "description": "需要 scope: contact:read",
+        "tags": ["联系人"],
+        "responses": {
+          "200": { "description": "联系人列表" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "post": {
+        "summary": "创建联系人",
+        "description": "需要 scope: contact:write",
+        "tags": ["联系人"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Contact" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "创建成功" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/mailboxes/{mbId}/folders": {
+      "get": {
+        "summary": "列出某个邮箱的文件夹",
+        "description": "需要 scope: folder:read",
+        "tags": ["文件夹"],
+        "parameters": [{ "name": "mbId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "文件夹列表" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "post": {
+        "summary": "创建文件夹",
+        "description": "需要 scope: folder:write",
+        "tags": ["文件夹"],
+        "parameters": [{ "name": "mbId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Folder" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "创建成功" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/labels": {
+      "get": {
+        "summary": "列出标签",
+        "description": "需要 scope: tag:read",
+        "tags": ["标签"],
+        "responses": {
+          "200": { "description": "标签列表" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "post": {
+        "summary": "创建标签",
+        "description": "需要 scope: tag:write",
+        "tags": ["标签"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Label" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "创建成功" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/rules": {
+      "get": {
+        "summary": "列出收信规则",
+        "description": "需要 scope: filter:read",
+        "tags": ["规则"],
+        "responses": {
+          "200": { "description": "规则列表" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/settings/signatures": {
+      "get": {
+        "summary": "列出签名",
+        "description": "需要 scope: signature:read",
+        "tags": ["签名"],
+        "responses": {
+          "200": { "description": "签名列表" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/quota": {
+      "get": {
+        "summary": "查看配额",
+        "description": "需要 scope: storage:read",
+        "tags": ["统计"],
+        "responses": {
+          "200": { "description": "配额信息" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/stats": {
+      "get": {
+        "summary": "查看统计",
+        "description": "需要 scope: storage:read",
+        "tags": ["统计"],
+        "responses": {
+          "200": { "description": "统计信息" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    }
+  }
+}
